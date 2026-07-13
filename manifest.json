@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Scrollbreak",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Delay gate for Instagram feed — friction against doomscroll with AI content detection",
 
   "browser_specific_settings": {
