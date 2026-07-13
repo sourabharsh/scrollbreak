@@ -1,20 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════
    Intervention — gate.css
-   Styles for the delay gate: grayscale tile + circular loading ring.
+   Styles for the focus-gated delay: opacity dim + circular ring.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Grayscale tile (pending state) ──────────────────────────────
-   Applied the moment a new feed post is detected.
-   The post is fully interactive — only visually desaturated. */
+/* ── Pending + Active state ─────────────────────────────────────
+   Post is dimmed to 5% opacity. Fully interactive — no disabling.
+   Applied the moment a post is discovered by MutationObserver. */
 
 .iv-pending {
-  opacity: 0.1 !important;
+  opacity: 0.05 !important;
   position: relative;
   transition: opacity 0.4s ease;
 }
 
 /* ── Revealed state ─────────────────────────────────────────────
-   Added after the delay completes. Grayscale fades to zero. */
+   Timer completed. Opacity transitions to 100%. Terminal state. */
 
 .iv-pending.iv-revealed {
   opacity: 1 !important;
@@ -55,7 +55,7 @@
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 138.23;
-  animation: iv-ring-fill 5s linear forwards;
+  animation: iv-ring-fill 10s linear forwards;
 }
 
 @keyframes iv-ring-fill {
