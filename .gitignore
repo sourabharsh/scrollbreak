@@ -3,3 +3,6 @@
 *.zip
 node_modules/
 web-ext-artifacts/
+dist/
+.amo-upload-uuid
+content/config.js
