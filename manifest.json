@@ -21,5 +21,13 @@
       "css": ["content/gate.css"],
       "run_at": "document_start"
     }
+  ],
+
+  "background": {
+    "scripts": ["content/config.js", "background.js"]
+  },
+
+  "permissions": [
+    "https://api.sightengine.com/*"
   ]
 }
