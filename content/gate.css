@@ -8,16 +8,16 @@
    The post is fully interactive — only visually desaturated. */
 
 .iv-pending {
-  filter: grayscale(1);
+  opacity: 0.1 !important;
   position: relative;
-  transition: filter 0.4s ease;
+  transition: opacity 0.4s ease;
 }
 
 /* ── Revealed state ─────────────────────────────────────────────
    Added after the delay completes. Grayscale fades to zero. */
 
 .iv-pending.iv-revealed {
-  filter: grayscale(0);
+  opacity: 1 !important;
 }
 
 /* ── Circular loading ring overlay ──────────────────────────────

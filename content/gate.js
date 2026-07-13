@@ -81,6 +81,8 @@
 
     verdicts.set(id, "pending");
     node.classList.add("iv-pending");
+    node.style.setProperty("opacity", "0.1", "important");
+    console.log(TAG, "gated post:", id, "classes:", node.className);
 
     /* Inject the SVG ring overlay */
     const ring = document.createElement("div");
@@ -98,6 +100,8 @@
       if (Date.now() >= revealAt) {
         verdicts.set(id, "revealed");
         node.classList.add("iv-revealed");
+        node.style.setProperty("opacity", "1", "important");
+        console.log(TAG, "revealed post:", id);
         setTimeout(() => ring.remove(), RING_FADE_MS);
       } else {
         setTimeout(checkReveal, REVEAL_POLL_MS);
