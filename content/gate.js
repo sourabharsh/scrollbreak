@@ -11,12 +11,14 @@
      1. MutationObserver catches new <article> elements injected by
         Instagram's infinite scroll.
      2. Each new post is immediately given the .iv-pending class
-        (solid gray tile overlay hides content).
+        and surgical .iv-fade/.iv-hide classes on its internal
+        elements (media area faded, engagement metrics hidden).
      3. Posts are processed ONE AT A TIME via a FIFO queue.
         Only the active post gets the ring animation + countdown.
-        All other pending posts remain gray tiles indefinitely.
-     4. When the active post's delay elapses, it reveals (tile fades)
-        and the next pending post in the queue becomes active.
+        All other pending posts remain faded indefinitely.
+     4. When the active post's delay elapses, it reveals (opacity
+        restored, metrics unhidden) and the next pending post
+        in the queue becomes active.
 
    Design decisions:
      - Manifest V2 (Mozilla recommends MV2 for Firefox Android).
@@ -73,6 +75,44 @@
     return text || null;                           // null = fail-open
   }
 
+  /* ── Apply tile: fade media + hide engagement metrics ────────
+     Surgically targets specific children of the article:
+       - Media container (div containing img/video) → .iv-fade
+       - All <section> elements (actions + likes)      → .iv-hide
+       - Comment links (a[href*="/p/"] with comment text) → .iv-hide
+     Uses content/structure detection, not Instagram's obfuscated
+     class names. Fail-open: if an element isn't found, skip it. */
+
+  function applyTile(node) {
+    /* 1. Fade the media container (div wrapping img/video) */
+    const media =
+      node.querySelector("img, video")?.closest("div") ??
+      node.querySelector("div");
+    if (media) media.classList.add("iv-fade");
+
+    /* 2. Hide all sections (action buttons + like counts) */
+    node.querySelectorAll("section").forEach(function (sec) {
+      sec.classList.add("iv-hide");
+    });
+
+    /* 3. Hide "View all N comments" links */
+    node.querySelectorAll('a[href*="/p/"]').forEach(function (a) {
+      if (a.textContent.toLowerCase().includes("comment")) {
+        a.classList.add("iv-hide");
+      }
+    });
+  }
+
+  /* ── Remove tile: restore full opacity on all gated elements ── */
+
+  function removeTile(node) {
+    node
+      .querySelectorAll(".iv-fade, .iv-hide")
+      .forEach(function (el) {
+        el.classList.remove("iv-fade", "iv-hide");
+      });
+  }
+
   /* ── Add post to queue (does not start processing) ─────────── */
 
   function enqueuePost(node) {
@@ -93,6 +133,7 @@
 
     verdicts.set(id, "pending");
     node.classList.add("iv-pending");
+    applyTile(node);                               // fade media + hide metrics
     queue.push({ id: id, node: node });
     console.log(TAG, `enqueued post (queue size: ${queue.length})`);
     return true;
@@ -114,12 +155,13 @@
     node.classList.add("iv-active");
     console.log(TAG, `activating post ${id.slice(-20)} — 10s countdown starts`);
 
-    /* Inject the SVG ring overlay (only on the active post) */
+    /* Inject the SVG ring into the faded media area (not the article) */
+    const media = node.querySelector(".iv-fade") ?? node;
     const ring = document.createElement("div");
     ring.className = "iv-ring";
     ring.innerHTML =
       '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/></svg>';
-    node.appendChild(ring);
+    media.appendChild(ring);
 
     /* Schedule the reveal using timestamp math.
        This survives mobile tab throttling that would
@@ -131,6 +173,7 @@
         verdicts.set(id, "revealed");
         node.classList.add("iv-revealed");
         node.classList.remove("iv-active");
+        removeTile(node);                           // restore opacity + unhide
         setTimeout(() => ring.remove(), RING_FADE_MS);
 
         console.log(TAG, `revealed post ${id.slice(-20)}`);

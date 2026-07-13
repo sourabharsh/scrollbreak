@@ -1,41 +1,37 @@
 /* ═══════════════════════════════════════════════════════════════
    Intervention — gate.css
-   Styles for the delay gate: gray tile overlay + circular ring.
+   Styles for the delay gate: minimal fade + circular ring.
 
    States:
-     .iv-pending   — content hidden behind a solid gray tile
+     .iv-pending   — post is queued; media faded, metrics hidden
      .iv-active    — the one post currently being processed;
                       ring animation runs, countdown in progress
-     .iv-revealed  — tile removed, content visible in full color
+     .iv-revealed  — fully visible, all classes removed on reveal
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Pending tile (content hidden) ──────────────────────────────
-   A solid gray overlay covers the entire post, hiding content.
-   The post maintains its layout dimensions (no layout shift). */
+/* ── Minimal fade on media area ────────────────────────────────
+   Applied by JS to the div containing img/video.
+   Lightest touch — content is barely visible, not hidden. */
 
-.iv-pending {
+.iv-fade {
+  opacity: 0.3;
+  transition: opacity 0.4s ease;
   position: relative;
 }
 
-.iv-pending::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #1a1a1a;
-  z-index: 9998;
-  pointer-events: none;
+/* ── Hide engagement metrics ───────────────────────────────────
+   Applied by JS to sections (actions, likes) and comment links.
+   Opacity-based — no layout shift, no display:none. */
+
+.iv-hide {
+  opacity: 0;
   transition: opacity 0.4s ease;
 }
 
-/* ── Active post (ring + countdown in progress) ────────────────
-   Only one post at a time gets this class.
-   The ring overlay is injected by JS only on the active post. */
+/* ── Pending post container ──────────────────────────────────── */
 
-/* ── Revealed state ─────────────────────────────────────────────
-   Tile overlay fades out, content becomes visible. */
-
-.iv-pending.iv-revealed::before {
-  opacity: 0;
+.iv-pending {
+  position: relative;
 }
 
 /* ── Circular loading ring overlay ──────────────────────────────
@@ -87,9 +83,9 @@
   opacity: 0;
 }
 
-/* ── Pending (non-active) posts: no ring, just gray tile ──────
+/* ── Pending (non-active) posts: no ring, just faded ──────────
    Only .iv-active gets the ring. All other pending posts
-   sit as plain gray tiles waiting their turn. */
+   sit with faded media, waiting their turn. */
 
 .iv-pending:not(.iv-active) .iv-ring {
   display: none;
