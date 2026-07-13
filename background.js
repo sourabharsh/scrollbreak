@@ -1,16 +1,21 @@
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (msg.type !== "detect") return;
   const cfg = IV_CONFIG.sightengine;
-  const fd = new FormData();
-  fd.append("media", msg.blob);
-  fd.append("models", "genai");
-  fd.append("api_user", cfg.api_user);
-  fd.append("api_secret", cfg.api_secret);
-  console.log("[Intervention][background] uploading blob to Sightengine, size:", msg.blob.size);
-  return fetch("https://api.sightengine.com/1.0/check.json", {
-    method: "POST",
-    body: fd,
-  })
+  console.log("[Intervention][background] fetching image:", msg.url.slice(0, 60));
+  return fetch(msg.url)
+    .then((r) => r.blob())
+    .then((blob) => {
+      console.log("[Intervention][background] blob size:", blob.size, "type:", blob.type);
+      const fd = new FormData();
+      fd.append("media", blob, "image.jpg");
+      fd.append("models", "genai");
+      fd.append("api_user", cfg.api_user);
+      fd.append("api_secret", cfg.api_secret);
+      return fetch("https://api.sightengine.com/1.0/check.json", {
+        method: "POST",
+        body: fd,
+      });
+    })
     .then((r) => r.json())
     .then((j) => {
       console.log("[Intervention][background] Sightengine response:", JSON.stringify(j));
@@ -20,7 +25,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return { score, generator: null };
     })
     .catch((e) => {
-      console.warn("[Intervention][background] API failed:", e.message);
+      console.warn("[Intervention][background] failed:", e.message);
       return null;
     });
 });

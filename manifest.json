@@ -28,6 +28,8 @@
   },
 
   "permissions": [
-    "https://api.sightengine.com/*"
+    "https://api.sightengine.com/*",
+    "https://*.fbcdn.net/*",
+    "https://*.cdninstagram.com/*"
   ]
 }
