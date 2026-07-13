@@ -144,6 +144,15 @@
           const revealAt = parseInt(node.dataset.ivRevealAt || "0", 10);
           if (revealAt && Date.now() >= revealAt) {
             revealPost(id, node);
+          } else if (revealAt) {
+            (function loop() {
+              if (!node.isConnected) return;
+              if (Date.now() >= revealAt) {
+                revealPost(id, node);
+              } else {
+                setTimeout(loop, REVEAL_POLL_MS);
+              }
+            })();
           }
         }
       }
