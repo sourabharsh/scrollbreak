@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Intervention — gate.js
+   Scrollbreak — gate.js
    Focus-gated delay for Instagram feed posts.
 
    Flow:
@@ -39,7 +39,7 @@
   const RING_FADE_MS = 400;
   const CLEANUP_INTERVAL_MS = 5000;
 
-  const TAG = "[Intervention]";
+  const TAG = "[Scrollbreak]";
 
   /* ── State ──────────────────────────────────────────────────── */
 

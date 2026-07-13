@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "Intervention",
+  "name": "Scrollbreak",
   "version": "1.0.1",
-  "description": "Delay gate for Instagram feed — friction against doomscroll",
+  "description": "Delay gate for Instagram feed — friction against doomscroll with AI content detection",
 
   "browser_specific_settings": {
     "gecko": {
-      "id": "intervention@sourabh.dev"
+      "id": "scrollbreak@sourabh.dev"
     }
   },
 

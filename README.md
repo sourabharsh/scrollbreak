@@ -1,4 +1,4 @@
-# Intervention
+# Scrollbreak
 
 A Firefox extension that adds a 10-second delay gate to Instagram's feed. Each post is hidden behind a dark overlay with a circular timer ring. When the timer completes, the post is revealed with an AI-generated content detection strip showing the probability and category.
 
@@ -29,7 +29,7 @@ Friction against doomscroll. The 10-second gate breaks the autopilot scroll loop
 ```bash
 cp content/config.example.js content/config.js
 # Edit config.js with your API credentials
-cd intervention/
+cd scrollbreak/
 web-ext run
 ```
 
@@ -53,7 +53,7 @@ Transfer the signed `.xpi` to your phone and open it in Firefox for Android.
 ## Structure
 
 ```
-intervention/
+scrollbreak/
 ├── manifest.json              # MV2, content script on instagram.com
 ├── background.js              # Sightengine API calls (bypasses CSP)
 ├── content/
