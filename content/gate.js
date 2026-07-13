@@ -77,8 +77,6 @@
   /* ── AI detection helpers ───────────────────────────────────── */
 
   function findMainMedia(node) {
-    const video = node.querySelector("video");
-    if (video) return video;
     const imgs = [...node.querySelectorAll("img[srcset], img[src]")];
     if (imgs.length === 0) return null;
     return imgs.reduce((best, img) => {
@@ -110,7 +108,7 @@
   }
 
   function showStrip(node, result) {
-    const mediaEl = findMainMedia(node);
+    const mediaEl = findMainMedia(node) || node.querySelector("video");
     if (!mediaEl) return;
     const container = mediaEl.parentElement;
     container.style.position = "relative";
