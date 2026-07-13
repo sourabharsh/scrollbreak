@@ -1,37 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════
    Intervention — gate.css
-   Styles for the delay gate: minimal fade + circular ring.
-
-   States:
-     .iv-pending   — post is queued; media faded, metrics hidden
-     .iv-active    — the one post currently being processed;
-                      ring animation runs, countdown in progress
-     .iv-revealed  — fully visible, all classes removed on reveal
+   Styles for the delay gate: grayscale tile + circular loading ring.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Minimal fade on media area ────────────────────────────────
-   Applied by JS to the div containing img/video.
-   Lightest touch — content is barely visible, not hidden. */
-
-.iv-fade {
-  opacity: 0.3;
-  transition: opacity 0.4s ease;
-  position: relative;
-}
-
-/* ── Hide engagement metrics ───────────────────────────────────
-   Applied by JS to sections (actions, likes) and comment links.
-   Opacity-based — no layout shift, no display:none. */
-
-.iv-hide {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-/* ── Pending post container ──────────────────────────────────── */
+/* ── Grayscale tile (pending state) ──────────────────────────────
+   Applied the moment a new feed post is detected.
+   The post is fully interactive — only visually desaturated. */
 
 .iv-pending {
+  filter: grayscale(1);
   position: relative;
+  transition: filter 0.4s ease;
+}
+
+/* ── Revealed state ─────────────────────────────────────────────
+   Added after the delay completes. Grayscale fades to zero. */
+
+.iv-pending.iv-revealed {
+  filter: grayscale(0);
 }
 
 /* ── Circular loading ring overlay ──────────────────────────────
@@ -69,7 +55,7 @@
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 138.23;
-  animation: iv-ring-fill 10s linear forwards;
+  animation: iv-ring-fill 5s linear forwards;
 }
 
 @keyframes iv-ring-fill {
@@ -81,12 +67,4 @@
 
 .iv-revealed .iv-ring {
   opacity: 0;
-}
-
-/* ── Pending (non-active) posts: no ring, just faded ──────────
-   Only .iv-active gets the ring. All other pending posts
-   sit with faded media, waiting their turn. */
-
-.iv-pending:not(.iv-active) .iv-ring {
-  display: none;
 }
