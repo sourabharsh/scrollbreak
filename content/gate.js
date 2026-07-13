@@ -90,7 +90,7 @@
   }
 
   function categorize(score) {
-    const t = IV_CONFIG.thresholds;
+    const t = window.IV_CONFIG.thresholds;
     if (score <= t[0]) return { cls: "authentic", label: "Likely real" };
     if (score <= t[1]) return { cls: "uncertain", label: "Possibly AI" };
     if (score <= t[2]) return { cls: "likely", label: "Likely AI" };
@@ -131,7 +131,7 @@
       if (state === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
         const imgUrl = extractImage(node);
-        const cached = getCached(imgUrl);
+        const cached = window.getCached(imgUrl);
         if (cached) showStrip(node, cached);
       } else {
         /* Pending, dwelling, or active — re-apply overlay */
@@ -173,7 +173,7 @@
     /* Fire AI detection (async, non-blocking) */
     const imgUrl = extractImage(node);
     if (imgUrl) {
-      detect(imgUrl).then((r) => {
+      window.detect(imgUrl).then((r) => {
         if (r && node.isConnected && verdicts.get(id) === "active") {
           showTag(node, r);
         }
@@ -209,7 +209,7 @@
 
     /* Show AI detection strip if result is cached */
     const imgUrl = extractImage(node);
-    const cached = getCached(imgUrl);
+    const cached = window.getCached(imgUrl);
     if (cached) showStrip(node, cached);
 
     console.log(TAG, "revealed:", id);

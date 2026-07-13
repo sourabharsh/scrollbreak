@@ -1,6 +1,6 @@
-const cache = new Map();
+window.IV_CACHE = new Map();
 
-const adapters = {
+window.IV_ADAPTERS = {
   sightengine: async (url, cfg) => {
     const r = await fetch(
       `https://api.sightengine.com/1.0/check.json?models=genai` +
@@ -17,23 +17,23 @@ const adapters = {
   },
 };
 
-async function detect(imageUrl) {
-  if (cache.has(imageUrl)) return cache.get(imageUrl);
-  const cfg = IV_CONFIG.sightengine;
+window.detect = async function (imageUrl) {
+  if (window.IV_CACHE.has(imageUrl)) return window.IV_CACHE.get(imageUrl);
+  const cfg = window.IV_CONFIG.sightengine;
   try {
     const result = await Promise.race([
-      adapters[IV_CONFIG.adapter](imageUrl, cfg),
+      window.IV_ADAPTERS[window.IV_CONFIG.adapter](imageUrl, cfg),
       new Promise((_, rej) =>
-        setTimeout(() => rej(new Error("timeout")), IV_CONFIG.timeoutMs)
+        setTimeout(() => rej(new Error("timeout")), window.IV_CONFIG.timeoutMs)
       ),
     ]);
-    if (result) cache.set(imageUrl, result);
+    if (result) window.IV_CACHE.set(imageUrl, result);
     return result;
   } catch {
     return null;
   }
-}
+};
 
-function getCached(imageUrl) {
-  return cache.get(imageUrl) || null;
-}
+window.getCached = function (imageUrl) {
+  return window.IV_CACHE.get(imageUrl) || null;
+};
