@@ -68,10 +68,13 @@
   /* ── Inject dark overlay (if not already present) ───────────── */
 
   function injectOverlay(node) {
-    if (node.querySelector(".iv-overlay")) return;
+    const media = findMainMedia(node) || node.querySelector("video");
+    const target = media ? media.parentElement : node;
+    if (target.querySelector(".iv-overlay")) return;
+    target.style.position = "relative";
     const overlay = document.createElement("div");
     overlay.className = "iv-overlay";
-    node.appendChild(overlay);
+    target.appendChild(overlay);
   }
 
   /* ── AI detection helpers ───────────────────────────────────── */
@@ -178,7 +181,8 @@
     ring.className = "iv-ring";
     ring.innerHTML =
       '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/></svg>';
-    node.appendChild(ring);
+    const ringTarget = findMainMedia(node) || node.querySelector("video");
+    (ringTarget ? ringTarget.parentElement : node).appendChild(ring);
 
     console.log(TAG, "active:", id, "— 10s timer started");
 
@@ -217,9 +221,11 @@
     node.classList.add("iv-revealed");
 
     /* Remove ring + overlay after fade */
-    const ring = node.querySelector(".iv-ring");
+    const revealTarget = findMainMedia(node) || node.querySelector("video");
+    const target = revealTarget ? revealTarget.parentElement : node;
+    const ring = target.querySelector(".iv-ring");
     if (ring) setTimeout(() => ring.remove(), RING_FADE_MS);
-    const overlay = node.querySelector(".iv-overlay");
+    const overlay = target.querySelector(".iv-overlay");
     if (overlay) setTimeout(() => overlay.remove(), RING_FADE_MS);
 
     /* Show AI detection strip if result is cached */
