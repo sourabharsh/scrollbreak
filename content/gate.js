@@ -90,33 +90,28 @@
   }
 
   function categorize(score) {
+    const pct = score * 100;
     const t = IV_CONFIG.thresholds;
-    if (score <= t[0]) return { cls: "authentic", label: "Likely real" };
-    if (score <= t[1]) return { cls: "uncertain", label: "Possibly AI" };
-    if (score <= t[2]) return { cls: "likely", label: "Likely AI" };
+    if (pct <= t[0]) return { cls: "authentic", label: "Likely real" };
+    if (pct <= t[1]) return { cls: "uncertain", label: "Possibly AI" };
+    if (pct <= t[2]) return { cls: "likely", label: "Likely AI" };
     return { cls: "very-likely", label: "Very likely AI" };
   }
 
-  function showTag(node, result) {
-    if (node.querySelector(".iv-ai-tag")) return;
-    const pct = Math.round(result.score * 100);
-    const cat = categorize(result.score);
-    const gen = result.generator ? ` · ${result.generator}` : "";
-    const tag = document.createElement("div");
-    tag.className = `iv-ai-tag iv-ai-${cat.cls}`;
-    tag.textContent = `AI prob: ${pct}%${gen}`;
-    node.appendChild(tag);
-  }
-
   function showStrip(node, result) {
-    if (node.querySelector(".iv-ai-strip")) return;
+    const img = node.querySelector("img[srcset], img[src]");
+    const video = node.querySelector("video");
+    const mediaEl = img || video;
+    if (!mediaEl) return;
+    const container = mediaEl.parentElement;
+    if (container.querySelector(".iv-ai-strip")) return;
     const pct = Math.round(result.score * 100);
     const cat = categorize(result.score);
     const gen = result.generator ? ` · ${result.generator}` : "";
     const strip = document.createElement("div");
     strip.className = `iv-ai-strip ${cat.cls}`;
     strip.textContent = `${cat.label}${gen} · ${pct}%`;
-    node.appendChild(strip);
+    container.appendChild(strip);
   }
 
   /* ── Register a new post (called by MutationObserver) ───────── */
@@ -177,8 +172,8 @@
       detect(imgUrl).then((r) => {
         console.log(TAG, "detection result for", id.slice(0, 40), ":", r ? JSON.stringify(r) : "null");
         if (r && node.isConnected && verdicts.get(id) === "active") {
-          showTag(node, r);
-          console.log(TAG, "showed in-timer tag for", id.slice(0, 40));
+          showStrip(node, r);
+          console.log(TAG, "showed strip for", id.slice(0, 40));
         }
       });
     }
