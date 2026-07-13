@@ -76,17 +76,28 @@
 
   /* ── AI detection helpers ───────────────────────────────────── */
 
+  function findMainMedia(node) {
+    const video = node.querySelector("video");
+    if (video) return video;
+    const imgs = [...node.querySelectorAll("img[srcset], img[src]")];
+    if (imgs.length === 0) return null;
+    return imgs.reduce((best, img) => {
+      const w = img.naturalWidth || img.width || 0;
+      const bw = best.naturalWidth || best.width || 0;
+      return w > bw ? img : best;
+    });
+  }
+
   function extractImage(node) {
-    const img =
-      node.querySelector("img[srcset]") || node.querySelector("img[src]");
-    if (!img) return null;
+    const img = findMainMedia(node);
+    if (!img || !img.src) return null;
     if (img.srcset) {
       const urls = img.srcset.split(",").map((s) => s.trim().split(" "));
       return urls.sort(
         (a, b) => (parseInt(b[1]) || 0) - (parseInt(a[1]) || 0)
       )[0][0];
     }
-    return img.src || null;
+    return img.src;
   }
 
   function categorize(score) {
@@ -99,9 +110,7 @@
   }
 
   function showStrip(node, result) {
-    const img = node.querySelector("img[srcset], img[src]");
-    const video = node.querySelector("video");
-    const mediaEl = img || video;
+    const mediaEl = findMainMedia(node);
     if (!mediaEl) return;
     const container = mediaEl.parentElement;
     container.style.position = "relative";
