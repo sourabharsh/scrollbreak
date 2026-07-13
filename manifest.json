@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "Intervention",
+  "version": "0.1.0",
+  "description": "Delay gate for Instagram feed — friction against doomscroll",
+
+  "icons": {
+    "48": "icons/icon-48.png"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["*://*.instagram.com/*"],
+      "js": ["content/gate.js"],
+      "css": ["content/gate.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

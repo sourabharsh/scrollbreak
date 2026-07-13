@@ -1,0 +1,5 @@
+.DS_Store
+*.xpi
+*.zip
+node_modules/
+web-ext-artifacts/

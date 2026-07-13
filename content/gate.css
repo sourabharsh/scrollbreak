@@ -1,0 +1,70 @@
+/* ═══════════════════════════════════════════════════════════════
+   Intervention — gate.css
+   Styles for the delay gate: grayscale tile + circular loading ring.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Grayscale tile (pending state) ──────────────────────────────
+   Applied the moment a new feed post is detected.
+   The post is fully interactive — only visually desaturated. */
+
+.iv-pending {
+  filter: grayscale(1);
+  position: relative;
+  transition: filter 0.4s ease;
+}
+
+/* ── Revealed state ─────────────────────────────────────────────
+   Added after the delay completes. Grayscale fades to zero. */
+
+.iv-pending.iv-revealed {
+  filter: grayscale(0);
+}
+
+/* ── Circular loading ring overlay ──────────────────────────────
+   An SVG ring centered on the post that fills over the delay
+   duration. Pure CSS animation — no JS timer needed for the
+   visual, which means it survives mobile tab throttling.
+
+   Ring math:  r = 22  →  circumference = 2πr ≈ 138.23
+   stroke-dasharray = circumference (full length)
+   stroke-dashoffset animates from circumference → 0
+   (empty ring fills to complete circle) */
+
+.iv-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  z-index: 9999;
+  pointer-events: none;          /* taps pass through — no disabling */
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.iv-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);    /* start filling from the top */
+}
+
+.iv-ring circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 138.23;
+  animation: iv-ring-fill 5s linear forwards;
+}
+
+@keyframes iv-ring-fill {
+  from { stroke-dashoffset: 138.23; }   /* ring empty */
+  to   { stroke-dashoffset: 0; }         /* ring complete */
+}
+
+/* ── Ring fades out when post is revealed ─────────────────────── */
+
+.iv-revealed .iv-ring {
+  opacity: 0;
+}
