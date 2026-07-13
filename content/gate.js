@@ -29,8 +29,6 @@
 
   const DELAY_MS = 10000;                          // 10-second delay
   const DWELL_MS = 500;                            // focus dwell before timer
-  const OPACITY_PENDING = "0.05";                  // 5% opacity when pending
-  const OPACITY_REVEALED = "1";                    // 100% when revealed
   const POST_SELECTORS = [
     'article[role="presentation"]',
     'article',
@@ -67,6 +65,15 @@
     return text || null;
   }
 
+  /* ── Inject dark overlay (if not already present) ───────────── */
+
+  function injectOverlay(node) {
+    if (node.querySelector(".iv-overlay")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "iv-overlay";
+    node.appendChild(overlay);
+  }
+
   /* ── Register a new post (called by MutationObserver) ───────── */
 
   function registerPost(node) {
@@ -78,21 +85,16 @@
       const state = verdicts.get(id);
       if (state === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
-        node.style.setProperty("opacity", OPACITY_REVEALED, "important");
-      } else if (state === "active") {
-        /* Was active but DOM was recycled — check if timer already completed */
-        const revealAt = parseInt(node.dataset.ivRevealAt || "0", 10);
-        if (revealAt && Date.now() >= revealAt) {
-          revealPost(id, node);
-        } else {
-          /* Re-apply active state, timer continues via existing polling */
-          node.classList.add("iv-pending");
-          node.style.setProperty("opacity", OPACITY_PENDING, "important");
-        }
       } else {
-        /* Was pending or dwelling — reset to pending */
+        /* Pending, dwelling, or active — re-apply overlay */
         node.classList.add("iv-pending");
-        node.style.setProperty("opacity", OPACITY_PENDING, "important");
+        injectOverlay(node);
+        if (state === "active") {
+          const revealAt = parseInt(node.dataset.ivRevealAt || "0", 10);
+          if (revealAt && Date.now() >= revealAt) {
+            revealPost(id, node);
+          }
+        }
       }
       return;
     }
@@ -100,7 +102,7 @@
     /* New post — gate it */
     verdicts.set(id, "pending");
     node.classList.add("iv-pending");
-    node.style.setProperty("opacity", OPACITY_PENDING, "important");
+    injectOverlay(node);
     trackedPosts.push({ id, node });
     console.log(TAG, "gated:", id);
   }
@@ -140,11 +142,12 @@
   function revealPost(id, node) {
     verdicts.set(id, "revealed");
     node.classList.add("iv-revealed");
-    node.style.setProperty("opacity", OPACITY_REVEALED, "important");
 
-    /* Remove ring after fade */
+    /* Remove ring + overlay after fade */
     const ring = node.querySelector(".iv-ring");
     if (ring) setTimeout(() => ring.remove(), RING_FADE_MS);
+    const overlay = node.querySelector(".iv-overlay");
+    if (overlay) setTimeout(() => overlay.remove(), RING_FADE_MS);
 
     console.log(TAG, "revealed:", id);
   }

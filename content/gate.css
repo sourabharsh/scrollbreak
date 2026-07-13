@@ -1,23 +1,33 @@
 /* ═══════════════════════════════════════════════════════════════
    Intervention — gate.css
-   Styles for the focus-gated delay: opacity dim + circular ring.
+   Styles for the focus-gated delay: dark overlay + circular ring.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Pending + Active state ─────────────────────────────────────
-   Post is dimmed to 5% opacity. Fully interactive — no disabling.
-   Applied the moment a post is discovered by MutationObserver. */
+/* ── Pending state ─────────────────────────────────────────────
+   Post gets a dark overlay on top (98% black = 2% visible).
+   No opacity on the article itself — children (ring) stay visible. */
 
 .iv-pending {
-  opacity: 0.05 !important;
   position: relative;
+}
+
+/* ── Dark overlay ──────────────────────────────────────────────
+   Covers the post content. pointer-events: none so taps pass through. */
+
+.iv-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.98);
+  z-index: 9998;
+  pointer-events: none;
   transition: opacity 0.4s ease;
 }
 
 /* ── Revealed state ─────────────────────────────────────────────
-   Timer completed. Opacity transitions to 100%. Terminal state. */
+   Overlay fades out. Post content shows through. Terminal state. */
 
-.iv-pending.iv-revealed {
-  opacity: 1 !important;
+.iv-revealed .iv-overlay {
+  opacity: 0;
 }
 
 /* ── Circular loading ring overlay ──────────────────────────────
