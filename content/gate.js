@@ -44,6 +44,7 @@
   const FEED_SCOPE = "main";                      // observer target
   const REVEAL_POLL_MS = 200;                     // timer check interval
   const RING_FADE_MS = 400;                       // ring cleanup delay
+  const SCAN_DEBOUNCE_MS = 300;                   // debounce for observer scans
 
   const TAG = "[Intervention]";
 
@@ -122,11 +123,16 @@
       return false;                              // can't identify → don't gate
     }
 
-    /* If we've seen this post before, re-apply the known state
-       without starting a new delay. */
+      /* If we've seen this post before, re-apply the known state
+       without starting a new delay. React virtualization may have
+       replaced the DOM node — re-apply tile classes to the new node. */
     if (verdicts.has(id)) {
       if (verdicts.get(id) === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
+      } else {
+        // Pending post re-inserted by virtualization — re-apply tile
+        node.classList.add("iv-pending");
+        applyTile(node);
       }
       return false;
     }
@@ -191,31 +197,27 @@
 
   /* ── Scan for un-gated posts ────────────────────────────────── */
 
+  let scanTimer = null;
+
   function scan() {
     let posts = [];
     for (const selector of POST_SELECTORS) {
       posts = document.querySelectorAll(selector);
-      if (posts.length > 0) {
-        console.log(TAG, `found ${posts.length} posts via selector: ${selector}`);
-        break;
-      }
-    }
-    if (posts.length === 0) {
-      console.log(TAG, "no posts found with any selector");
-      console.log(TAG, "document articles:", document.querySelectorAll("article").length);
-      console.log(TAG, "document role=presentation:", document.querySelectorAll('[role="presentation"]').length);
-      console.log(TAG, "main exists:", !!document.querySelector("main"));
+      if (posts.length > 0) break;
     }
     posts.forEach(function (node) {
       const id = getPostId(node);
       if (!id) return;
-      if (verdicts.has(id)) return;                // already processed
-      if (node.classList.contains("iv-pending")) return;
+      if (node.classList.contains("iv-pending") && verdicts.get(id) === "pending") return;
       enqueuePost(node);
     });
 
-    /* Kick off processing if idle */
     processNext();
+  }
+
+  function debouncedScan() {
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(scan, SCAN_DEBOUNCE_MS);
   }
 
   /* ── MutationObserver ────────────────────────────────────────
@@ -230,7 +232,7 @@
     if (observer) observer.disconnect();
 
     observer = new MutationObserver(function () {
-      requestAnimationFrame(scan);
+      debouncedScan();
     });
 
     observer.observe(scope, { childList: true, subtree: true });
