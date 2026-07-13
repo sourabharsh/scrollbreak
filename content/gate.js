@@ -90,7 +90,7 @@
   }
 
   function categorize(score) {
-    const t = window.IV_CONFIG.thresholds;
+    const t = IV_CONFIG.thresholds;
     if (score <= t[0]) return { cls: "authentic", label: "Likely real" };
     if (score <= t[1]) return { cls: "uncertain", label: "Possibly AI" };
     if (score <= t[2]) return { cls: "likely", label: "Likely AI" };
@@ -131,7 +131,7 @@
       if (state === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
         const imgUrl = extractImage(node);
-        const cached = window.getCached(imgUrl);
+        const cached = getCached(imgUrl);
         if (cached) showStrip(node, cached);
       } else {
         /* Pending, dwelling, or active — re-apply overlay */
@@ -172,10 +172,13 @@
 
     /* Fire AI detection (async, non-blocking) */
     const imgUrl = extractImage(node);
+    console.log(TAG, "extracted image URL:", imgUrl ? imgUrl.slice(0, 80) + "..." : "null");
     if (imgUrl) {
-      window.detect(imgUrl).then((r) => {
+      detect(imgUrl).then((r) => {
+        console.log(TAG, "detection result for", id.slice(0, 40), ":", r ? JSON.stringify(r) : "null");
         if (r && node.isConnected && verdicts.get(id) === "active") {
           showTag(node, r);
+          console.log(TAG, "showed in-timer tag for", id.slice(0, 40));
         }
       });
     }
@@ -209,8 +212,12 @@
 
     /* Show AI detection strip if result is cached */
     const imgUrl = extractImage(node);
-    const cached = window.getCached(imgUrl);
-    if (cached) showStrip(node, cached);
+    const cached = getCached(imgUrl);
+    console.log(TAG, "reveal — cached result:", cached ? JSON.stringify(cached) : "null");
+    if (cached) {
+      showStrip(node, cached);
+      console.log(TAG, "showed top strip for", id.slice(0, 40));
+    }
 
     console.log(TAG, "revealed:", id);
 
