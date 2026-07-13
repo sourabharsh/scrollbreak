@@ -78,3 +78,40 @@
 .iv-revealed .iv-ring {
   opacity: 0;
 }
+
+/* ── AI detection: in-timer tag (below ring) ─────────────────── */
+
+.iv-ai-tag {
+  position: absolute;
+  top: calc(50% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  font: 11px -apple-system, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* ── AI detection: persistent top strip ──────────────────────── */
+
+.iv-ai-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  z-index: 9997;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 11px -apple-system, sans-serif;
+  color: #fff;
+}
+
+.iv-ai-strip.authentic   { background: #22c55e; }
+.iv-ai-strip.uncertain   { background: #f59e0b; }
+.iv-ai-strip.likely      { background: #f97316; }
+.iv-ai-strip.very-likely { background: #ef4444; }
+
+.iv-revealed .iv-ai-tag { opacity: 0; transition: opacity 0.4s ease; }

@@ -17,7 +17,7 @@
   "content_scripts": [
     {
       "matches": ["*://*.instagram.com/*"],
-      "js": ["content/gate.js"],
+      "js": ["content/config.js", "content/detector.js", "content/gate.js"],
       "css": ["content/gate.css"],
       "run_at": "document_start"
     }

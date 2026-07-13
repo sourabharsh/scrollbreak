@@ -74,6 +74,51 @@
     node.appendChild(overlay);
   }
 
+  /* ── AI detection helpers ───────────────────────────────────── */
+
+  function extractImage(node) {
+    const img =
+      node.querySelector("img[srcset]") || node.querySelector("img[src]");
+    if (!img) return null;
+    if (img.srcset) {
+      const urls = img.srcset.split(",").map((s) => s.trim().split(" "));
+      return urls.sort(
+        (a, b) => (parseInt(b[1]) || 0) - (parseInt(a[1]) || 0)
+      )[0][0];
+    }
+    return img.src || null;
+  }
+
+  function categorize(score) {
+    const t = IV_CONFIG.thresholds;
+    if (score <= t[0]) return { cls: "authentic", label: "Likely real" };
+    if (score <= t[1]) return { cls: "uncertain", label: "Possibly AI" };
+    if (score <= t[2]) return { cls: "likely", label: "Likely AI" };
+    return { cls: "very-likely", label: "Very likely AI" };
+  }
+
+  function showTag(node, result) {
+    if (node.querySelector(".iv-ai-tag")) return;
+    const pct = Math.round(result.score * 100);
+    const cat = categorize(result.score);
+    const gen = result.generator ? ` · ${result.generator}` : "";
+    const tag = document.createElement("div");
+    tag.className = `iv-ai-tag iv-ai-${cat.cls}`;
+    tag.textContent = `AI prob: ${pct}%${gen}`;
+    node.appendChild(tag);
+  }
+
+  function showStrip(node, result) {
+    if (node.querySelector(".iv-ai-strip")) return;
+    const pct = Math.round(result.score * 100);
+    const cat = categorize(result.score);
+    const gen = result.generator ? ` · ${result.generator}` : "";
+    const strip = document.createElement("div");
+    strip.className = `iv-ai-strip ${cat.cls}`;
+    strip.textContent = `${cat.label}${gen} · ${pct}%`;
+    node.appendChild(strip);
+  }
+
   /* ── Register a new post (called by MutationObserver) ───────── */
 
   function registerPost(node) {
@@ -85,6 +130,9 @@
       const state = verdicts.get(id);
       if (state === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
+        const imgUrl = extractImage(node);
+        const cached = getCached(imgUrl);
+        if (cached) showStrip(node, cached);
       } else {
         /* Pending, dwelling, or active — re-apply overlay */
         node.classList.add("iv-pending");
@@ -122,6 +170,16 @@
 
     console.log(TAG, "active:", id, "— 10s timer started");
 
+    /* Fire AI detection (async, non-blocking) */
+    const imgUrl = extractImage(node);
+    if (imgUrl) {
+      detect(imgUrl).then((r) => {
+        if (r && node.isConnected && verdicts.get(id) === "active") {
+          showTag(node, r);
+        }
+      });
+    }
+
     /* Timestamp-based timer (survives mobile throttling) */
     const revealAt = Date.now() + DELAY_MS;
 
@@ -148,6 +206,11 @@
     if (ring) setTimeout(() => ring.remove(), RING_FADE_MS);
     const overlay = node.querySelector(".iv-overlay");
     if (overlay) setTimeout(() => overlay.remove(), RING_FADE_MS);
+
+    /* Show AI detection strip if result is cached */
+    const imgUrl = extractImage(node);
+    const cached = getCached(imgUrl);
+    if (cached) showStrip(node, cached);
 
     console.log(TAG, "revealed:", id);
 
