@@ -11,10 +11,12 @@
      1. MutationObserver catches new <article> elements injected by
         Instagram's infinite scroll.
      2. Each new post is immediately given the .iv-pending class
-        (grayscale) and an SVG ring overlay (circular fill animation).
-     3. A timestamp-based timer waits for the delay to elapse.
-     4. On reveal, .iv-revealed is added (grayscale fades to color)
-        and the ring fades out.
+        (solid gray tile overlay hides content).
+     3. Posts are processed ONE AT A TIME via a FIFO queue.
+        Only the active post gets the ring animation + countdown.
+        All other pending posts remain gray tiles indefinitely.
+     4. When the active post's delay elapses, it reveals (tile fades)
+        and the next pending post in the queue becomes active.
 
    Design decisions:
      - Manifest V2 (Mozilla recommends MV2 for Firefox Android).
@@ -23,6 +25,7 @@
      - Verdict memo prevents re-delaying posts that React re-renders.
      - Timestamp polling (not setTimeout) survives mobile throttling.
      - Fail-open: if we can't identify a post, we don't gate it.
+     - Sequential queue: only one ring at a time, top-to-bottom order.
    ═══════════════════════════════════════════════════════════════ */
 
 (function () {
@@ -30,11 +33,17 @@
 
   /* ── Constants ──────────────────────────────────────────────── */
 
-  const DELAY_MS = 5000;                          // 5-second delay
-  const POST_SELECTOR = 'article[role="presentation"]';
+  const DELAY_MS = 10000;                         // 10-second delay
+  const POST_SELECTORS = [
+    'article[role="presentation"]',              // historical feed post
+    'article',                                     // fallback: any article
+    'div[role="presentation"] > article',         // nested variant
+  ];
   const FEED_SCOPE = "main";                      // observer target
   const REVEAL_POLL_MS = 200;                     // timer check interval
   const RING_FADE_MS = 400;                       // ring cleanup delay
+
+  const TAG = "[Intervention]";
 
   /* ── Verdict memo ────────────────────────────────────────────
      Maps post ID → "pending" | "revealed".
@@ -42,6 +51,15 @@
      re-renders or that re-enters the viewport on scroll-up. */
 
   const verdicts = new Map();
+
+  /* ── Sequential queue ────────────────────────────────────────
+     Pending posts are added to this queue. Only one post at a
+     time is "active" (has the ring + countdown). When it
+     reveals, the next entry in the queue is activated.
+     Queue entries are { id, node } pairs. */
+
+  const queue = [];
+  let activeEntry = null;                        // null = idle, process next
 
   /* ── Post identification ─────────────────────────────────────
      Uses the /p/ permalink (stable across redesigns).
@@ -55,11 +73,14 @@
     return text || null;                           // null = fail-open
   }
 
-  /* ── Gate a single post ────────────────────────────────────── */
+  /* ── Add post to queue (does not start processing) ─────────── */
 
-  function gatePost(node) {
+  function enqueuePost(node) {
     const id = getPostId(node);
-    if (!id) return;                               // can't identify → don't gate
+    if (!id) {
+      console.log(TAG, "skipped post — no ID found");
+      return false;                              // can't identify → don't gate
+    }
 
     /* If we've seen this post before, re-apply the known state
        without starting a new delay. */
@@ -67,13 +88,33 @@
       if (verdicts.get(id) === "revealed") {
         node.classList.add("iv-pending", "iv-revealed");
       }
-      return;
+      return false;
     }
 
     verdicts.set(id, "pending");
     node.classList.add("iv-pending");
+    queue.push({ id: id, node: node });
+    console.log(TAG, `enqueued post (queue size: ${queue.length})`);
+    return true;
+  }
 
-    /* Inject the SVG ring overlay */
+  /* ── Process the next pending post in the queue ──────────────
+     Activates the top-most pending post: injects the ring,
+     starts the countdown, and reveals when the delay elapses.
+     When revealed, automatically calls processNext() for the
+     next entry. */
+
+  function processNext() {
+    if (activeEntry) return;                     // already processing one
+    if (queue.length === 0) return;              // nothing to process
+
+    activeEntry = queue.shift();                 // FIFO: top to bottom
+    const { id, node } = activeEntry;
+
+    node.classList.add("iv-active");
+    console.log(TAG, `activating post ${id.slice(-20)} — 10s countdown starts`);
+
+    /* Inject the SVG ring overlay (only on the active post) */
     const ring = document.createElement("div");
     ring.className = "iv-ring";
     ring.innerHTML =
@@ -89,7 +130,14 @@
       if (Date.now() >= revealAt) {
         verdicts.set(id, "revealed");
         node.classList.add("iv-revealed");
+        node.classList.remove("iv-active");
         setTimeout(() => ring.remove(), RING_FADE_MS);
+
+        console.log(TAG, `revealed post ${id.slice(-20)}`);
+
+        /* Free the active slot and process the next pending post */
+        activeEntry = null;
+        processNext();
       } else {
         setTimeout(checkReveal, REVEAL_POLL_MS);
       }
@@ -101,14 +149,30 @@
   /* ── Scan for un-gated posts ────────────────────────────────── */
 
   function scan() {
-    const posts = document.querySelectorAll(POST_SELECTOR);
+    let posts = [];
+    for (const selector of POST_SELECTORS) {
+      posts = document.querySelectorAll(selector);
+      if (posts.length > 0) {
+        console.log(TAG, `found ${posts.length} posts via selector: ${selector}`);
+        break;
+      }
+    }
+    if (posts.length === 0) {
+      console.log(TAG, "no posts found with any selector");
+      console.log(TAG, "document articles:", document.querySelectorAll("article").length);
+      console.log(TAG, "document role=presentation:", document.querySelectorAll('[role="presentation"]').length);
+      console.log(TAG, "main exists:", !!document.querySelector("main"));
+    }
     posts.forEach(function (node) {
       const id = getPostId(node);
       if (!id) return;
       if (verdicts.has(id)) return;                // already processed
       if (node.classList.contains("iv-pending")) return;
-      gatePost(node);
+      enqueuePost(node);
     });
+
+    /* Kick off processing if idle */
+    processNext();
   }
 
   /* ── MutationObserver ────────────────────────────────────────
@@ -155,9 +219,12 @@
      Wait for DOMContentLoaded before scanning. */
 
   function boot() {
+    console.log(TAG, "booting — readyState:", document.readyState);
+    console.log(TAG, "URL:", location.href);
     scan();
     attachObserver();
     setupUrlWatcher();
+    console.log(TAG, "boot complete — observer attached");
   }
 
   if (document.readyState === "loading") {
