@@ -150,6 +150,8 @@
     if (overlay) setTimeout(() => overlay.remove(), RING_FADE_MS);
 
     console.log(TAG, "revealed:", id);
+
+    detectFocus();
   }
 
   /* ── Focus detection (scroll-based, rAF-throttled) ──────────── */
@@ -160,6 +162,12 @@
       (p) => p.node.isConnected && verdicts.get(p.id) === "pending"
     );
     if (pending.length === 0) return;
+
+    /* Only one timer at a time — block focus detection while active */
+    const hasActive = trackedPosts.some(
+      (p) => p.node.isConnected && verdicts.get(p.id) === "active"
+    );
+    if (hasActive) return;
 
     const viewportCenter = window.innerHeight / 2;
     let nearestId = null;
