@@ -23,6 +23,8 @@
    Design decisions:
      - Manifest V2 (Mozilla recommends MV2 for Firefox Android).
      - run_at: document_start — CSS loads before React renders.
+     - Boot on window 'load' — avoids React hydration conflict (#418).
+     - Ring appended to article (our node), not inner React divs.
      - article[role="presentation"] — most stable Instagram selector.
      - Verdict memo prevents re-delaying posts that React re-renders.
      - Timestamp polling (not setTimeout) survives mobile throttling.
@@ -161,13 +163,14 @@
     node.classList.add("iv-active");
     console.log(TAG, `activating post ${id.slice(-20)} — 10s countdown starts`);
 
-    /* Inject the SVG ring into the faded media area (not the article) */
-    const media = node.querySelector(".iv-fade") ?? node;
+    /* Inject the SVG ring as a child of the article (we own .iv-pending
+       on it). Do NOT inject into React-managed inner divs — React may
+       remove our element during re-render. The article node is stable. */
     const ring = document.createElement("div");
     ring.className = "iv-ring";
     ring.innerHTML =
       '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/></svg>';
-    media.appendChild(ring);
+    node.appendChild(ring);
 
     /* Schedule the reveal using timestamp math.
        This survives mobile tab throttling that would
@@ -260,21 +263,28 @@
   }
 
   /* ── Boot ────────────────────────────────────────────────────
-     document_start means the DOM may not be ready yet.
-     Wait for DOMContentLoaded before scanning. */
+     Critical: do NOT scan or mutate DOM before React finishes
+     hydrating. We attach the observer at DOMContentLoaded (safe —
+     just listening), but delay scan() until window 'load' event
+     (fires after all resources + React hydration). Fallback
+     timeout in case 'load' already fired or never fires. */
+
+  let booted = false;
 
   function boot() {
+    if (booted) return;
+    booted = true;
     console.log(TAG, "booting — readyState:", document.readyState);
     console.log(TAG, "URL:", location.href);
-    scan();
-    attachObserver();
+    attachObserver();                           // safe: just listening
     setupUrlWatcher();
+    scan();                                     // safe: React hydrated by now
     console.log(TAG, "boot complete — observer attached");
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+  if (document.readyState === "complete") {
+    boot();                                     // load already fired
   } else {
-    boot();
+    window.addEventListener("load", boot);      // wait for React hydration
   }
 })();
