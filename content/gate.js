@@ -104,6 +104,7 @@
     const mediaEl = img || video;
     if (!mediaEl) return;
     const container = mediaEl.parentElement;
+    container.style.position = "relative";
     if (container.querySelector(".iv-ai-strip")) return;
     const pct = Math.round(result.score * 100);
     const cat = categorize(result.score);
