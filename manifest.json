@@ -1,8 +1,14 @@
 {
   "manifest_version": 2,
   "name": "Intervention",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Delay gate for Instagram feed — friction against doomscroll",
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "intervention@sourabh.dev"
+    }
+  },
 
   "icons": {
     "48": "icons/icon-48.png"
